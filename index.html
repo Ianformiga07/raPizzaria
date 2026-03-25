@@ -739,6 +739,331 @@
 
       /* ─── PAGE BOTTOM SPACING ─── */
       #page-bottom { height: 80px; }
+
+      /* ─── BOTÃO MEUS PEDIDOS NO HEADER ─── */
+      .history-header-btn {
+        margin-top: 1rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.45rem 1.1rem;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.12);
+        border: 1.5px solid rgba(255,255,255,0.3);
+        color: #fff;
+        font-family: 'Nunito', sans-serif;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s, border-color 0.2s;
+        letter-spacing: 0.3px;
+      }
+      .history-header-btn:hover { background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.5); }
+
+      /* ─── PIX MODAL ─── */
+      .pix-modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.72);
+        z-index: 200;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+      }
+      .pix-modal-overlay.active { display: flex; }
+      .pix-modal-box {
+        background: var(--surface);
+        width: 100%;
+        max-width: 400px;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+        animation: slideUp 0.25s ease;
+      }
+      @keyframes slideUp {
+        from { transform: translateY(30px); opacity: 0; }
+        to   { transform: translateY(0);    opacity: 1; }
+      }
+      .pix-header {
+        background: linear-gradient(135deg, #00c4a7 0%, #00a08a 100%);
+        padding: 1.25rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #fff;
+      }
+      .pix-header h3 {
+        font-family: 'Oswald', sans-serif;
+        font-size: 1.15rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .pix-close-btn {
+        background: rgba(255,255,255,0.2);
+        border: none;
+        cursor: pointer;
+        width: 30px; height: 30px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 0.85rem;
+        transition: background 0.15s;
+      }
+      .pix-close-btn:hover { background: rgba(255,255,255,0.35); }
+      .pix-body {
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+      }
+      .pix-total-line {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        font-weight: 700;
+        text-align: center;
+      }
+      .pix-total-value {
+        font-family: 'Oswald', sans-serif;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #00a08a;
+        text-align: center;
+        line-height: 1;
+      }
+      .pix-qr-wrapper {
+        background: #fff;
+        border: 3px solid #00c4a7;
+        border-radius: 16px;
+        padding: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .pix-qr-wrapper canvas, .pix-qr-wrapper img {
+        display: block;
+        width: 180px !important;
+        height: 180px !important;
+      }
+      .pix-key-box {
+        width: 100%;
+        background: #f0fdf9;
+        border: 1.5px solid #00c4a7;
+        border-radius: 12px;
+        padding: 0.75rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .pix-key-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; display: block; margin-bottom: 0.15rem; }
+      .pix-key-value { font-size: 0.95rem; font-weight: 800; color: var(--dark); }
+      .pix-copy-btn {
+        background: #00c4a7;
+        border: none;
+        color: #fff;
+        border-radius: 8px;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.8rem;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.15s;
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        flex-shrink: 0;
+      }
+      .pix-copy-btn:hover { background: #00a08a; }
+      .pix-copy-btn.copied { background: var(--green); }
+      .pix-instructions {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        text-align: center;
+        line-height: 1.5;
+      }
+      .pix-footer {
+        padding: 0 1.5rem 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+      .pix-confirm-btn {
+        width: 100%;
+        padding: 0.85rem;
+        background: var(--green);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        font-family: 'Nunito', sans-serif;
+        font-size: 1rem;
+        font-weight: 800;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        transition: background 0.15s, transform 0.1s;
+      }
+      .pix-confirm-btn:hover { background: var(--green-dark); }
+      .pix-confirm-btn:active { transform: scale(0.98); }
+      .pix-back-btn {
+        width: 100%;
+        padding: 0.65rem;
+        background: transparent;
+        color: var(--text-muted);
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        font-family: 'Nunito', sans-serif;
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: border-color 0.15s, color 0.15s;
+      }
+      .pix-back-btn:hover { border-color: var(--dark); color: var(--dark); }
+
+      /* ─── HISTÓRICO MODAL ─── */
+      .history-modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.65);
+        z-index: 200;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 0;
+      }
+      @media (min-width: 640px) {
+        .history-modal-overlay { align-items: center; padding: 1rem; }
+      }
+      .history-modal-overlay.active { display: flex; }
+      .history-modal-box {
+        background: var(--surface);
+        width: 100%;
+        max-width: 560px;
+        max-height: 88vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 20px 20px 0 0;
+        box-shadow: 0 -8px 40px rgba(0,0,0,0.2);
+      }
+      @media (min-width: 640px) {
+        .history-modal-box { border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+      }
+      .history-modal-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      .history-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1rem;
+        color: var(--text-muted);
+        gap: 0.75rem;
+        text-align: center;
+      }
+      .history-empty i { font-size: 2.5rem; opacity: 0.3; }
+      .history-card {
+        background: var(--surface2);
+        border: 1.5px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .history-card-header {
+        background: linear-gradient(90deg, #1a1a1a 0%, #2d0a10 100%);
+        color: #fff;
+        padding: 0.65rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .history-card-date {
+        font-size: 0.75rem;
+        opacity: 0.75;
+        font-weight: 600;
+      }
+      .history-card-total {
+        font-family: 'Oswald', sans-serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--amber);
+        white-space: nowrap;
+      }
+      .history-card-body {
+        padding: 0.75rem 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+      .history-customer-line {
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: var(--dark);
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-bottom: 0.25rem;
+      }
+      .history-item-line {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        display: flex;
+        align-items: flex-start;
+        gap: 0.4rem;
+        line-height: 1.4;
+      }
+      .history-item-line i { color: var(--red); font-size: 0.65rem; margin-top: 0.2rem; flex-shrink: 0; }
+      .history-badge-row {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+        margin-top: 0.3rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--border);
+      }
+      .history-badge {
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        background: var(--red-light);
+        color: var(--red-dark);
+      }
+      .history-badge.pix { background: #d1faf5; color: #00786a; }
+      .history-badge.cartao { background: #dbeafe; color: #1d4ed8; }
+      .history-badge.dinheiro { background: #dcfce7; color: #15803d; }
+      .history-clear-btn {
+        width: 100%;
+        padding: 0.65rem;
+        background: transparent;
+        color: #dc2626;
+        border: 1.5px solid #fca5a5;
+        border-radius: 12px;
+        font-family: 'Nunito', sans-serif;
+        font-size: 0.875rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+        margin-top: 0.5rem;
+      }
+      .history-clear-btn:hover { background: #fef2f2; border-color: #dc2626; }
     </style>
   </head>
   <body>
@@ -758,6 +1083,9 @@
           <span class="status-dot"></span>
           <span>Ter à Dom — 18:00 às 23:00</span>
         </div>
+        <button class="history-header-btn" onclick="openHistoryModal()">
+          <i class="fa fa-history"></i> Meus Pedidos
+        </button>
       </div>
     </header>
 
@@ -796,7 +1124,7 @@
               <p class="product-desc">Molho de tomate, mozzarella, manjericão fresco e azeite</p>
               <div class="product-footer">
                 <span class="product-price">R$ 35,00</span>
-                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Margherita" data-price="35.00" data-has-extras="true" title="Adicionar">
+                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Margherita" data-price="35.00" data-has-extras="true" data-is-pizza="true" title="Adicionar">
                   <i class="fa fa-cart-plus"></i>
                 </button>
               </div>
@@ -810,7 +1138,7 @@
               <p class="product-desc">Molho de tomate, mozzarella, calabresa fatiada, cebola e orégano</p>
               <div class="product-footer">
                 <span class="product-price">R$ 38,00</span>
-                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Calabresa" data-price="38.00" data-has-extras="true" title="Adicionar">
+                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Calabresa" data-price="38.00" data-has-extras="true" data-is-pizza="true" title="Adicionar">
                   <i class="fa fa-cart-plus"></i>
                 </button>
               </div>
@@ -824,7 +1152,7 @@
               <p class="product-desc">Molho de tomate, mozzarella, frango desfiado e catupiry cremoso</p>
               <div class="product-footer">
                 <span class="product-price">R$ 40,00</span>
-                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Frango c/ Catupiry" data-price="40.00" data-has-extras="true" title="Adicionar">
+                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Frango c/ Catupiry" data-price="40.00" data-has-extras="true" data-is-pizza="true" title="Adicionar">
                   <i class="fa fa-cart-plus"></i>
                 </button>
               </div>
@@ -838,7 +1166,7 @@
               <p class="product-desc">Molho de tomate, mozzarella, presunto, ovos, cebola, azeitona e pimentão</p>
               <div class="product-footer">
                 <span class="product-price">R$ 42,00</span>
-                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Portuguesa" data-price="42.00" data-has-extras="true" title="Adicionar">
+                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Portuguesa" data-price="42.00" data-has-extras="true" data-is-pizza="true" title="Adicionar">
                   <i class="fa fa-cart-plus"></i>
                 </button>
               </div>
@@ -852,7 +1180,7 @@
               <p class="product-desc">Molho de tomate, mozzarella, gorgonzola, parmesão e provolone</p>
               <div class="product-footer">
                 <span class="product-price">R$ 44,00</span>
-                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Quatro Queijos" data-price="44.00" data-has-extras="true" title="Adicionar">
+                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Quatro Queijos" data-price="44.00" data-has-extras="true" data-is-pizza="true" title="Adicionar">
                   <i class="fa fa-cart-plus"></i>
                 </button>
               </div>
@@ -866,7 +1194,7 @@
               <p class="product-desc">Molho de tomate, mozzarella e generosa quantidade de pepperoni</p>
               <div class="product-footer">
                 <span class="product-price">R$ 46,00</span>
-                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Pepperoni" data-price="46.00" data-has-extras="true" title="Adicionar">
+                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Pepperoni" data-price="46.00" data-has-extras="true" data-is-pizza="true" title="Adicionar">
                   <i class="fa fa-cart-plus"></i>
                 </button>
               </div>
@@ -880,7 +1208,7 @@
               <p class="product-desc">Molho de tomate, mozzarella, bacon crocante e cheddar derretido</p>
               <div class="product-footer">
                 <span class="product-price">R$ 45,00</span>
-                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Bacon c/ Cheddar" data-price="45.00" data-has-extras="true" title="Adicionar">
+                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Bacon c/ Cheddar" data-price="45.00" data-has-extras="true" data-is-pizza="true" title="Adicionar">
                   <i class="fa fa-cart-plus"></i>
                 </button>
               </div>
@@ -894,7 +1222,7 @@
               <p class="product-desc">Chocolate ao leite, morangos frescos e granulado — nossa sobremesa</p>
               <div class="product-footer">
                 <span class="product-price">R$ 38,00</span>
-                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Chocolate" data-price="38.00" data-has-extras="false" title="Adicionar">
+                <button class="add-cart-btn add-td-cart-btn" data-name="Pizza Chocolate" data-price="38.00" data-has-extras="true" data-is-pizza="true" title="Adicionar">
                   <i class="fa fa-cart-plus"></i>
                 </button>
               </div>
@@ -1098,6 +1426,22 @@
         <div class="extras-body">
           <p class="extras-product-name" id="extras-product-name"></p>
 
+          <!-- Segundo sabor (apenas para pizzas) -->
+          <div id="second-flavor-section" style="display:none;">
+            <p class="extras-obs-label"><i class="fa fa-pizza-slice" style="color:var(--red);"></i> Segundo sabor (metade da pizza)</p>
+            <select class="form-input" id="second-flavor-select">
+              <option value="">— Apenas um sabor (inteira) —</option>
+              <option value="Pizza Margherita">🍕 Pizza Margherita</option>
+              <option value="Pizza Calabresa">🍕 Pizza Calabresa</option>
+              <option value="Pizza Frango c/ Catupiry">🍕 Pizza Frango c/ Catupiry</option>
+              <option value="Pizza Portuguesa">🍕 Pizza Portuguesa</option>
+              <option value="Pizza Quatro Queijos">🍕 Pizza Quatro Queijos</option>
+              <option value="Pizza Pepperoni">🍕 Pizza Pepperoni</option>
+              <option value="Pizza Bacon c/ Cheddar">🍕 Pizza Bacon c/ Cheddar</option>
+              <option value="Pizza Chocolate">🍕 Pizza Chocolate</option>
+            </select>
+          </div>
+
           <div>
             <p class="extras-obs-label"><i class="fa fa-plus" style="color:var(--amber);"></i> Adicionais (+R$ 2,00 cada)</p>
             <div class="extras-grid" id="extras-chips"></div>
@@ -1184,6 +1528,15 @@
             <p id="change-info" class="form-info"></p>
           </div>
 
+          <!-- Dados do cliente -->
+          <div class="form-section">
+            <span class="form-label"><i class="fa fa-user"></i> Seus dados</span>
+            <input type="text" class="form-input" id="customer-name" placeholder="Seu nome completo" style="margin-bottom:0.5rem;" />
+            <p class="form-warn" id="customer-name-warn" style="display:none;"><i class="fa fa-exclamation-circle"></i> Digite seu nome</p>
+            <input type="tel" class="form-input" id="customer-phone" placeholder="Celular com DDD (ex: 63 99999-9999)" />
+            <p class="form-warn" id="customer-phone-warn" style="display:none;"><i class="fa fa-exclamation-circle"></i> Digite seu celular com DDD</p>
+          </div>
+
         </div>
 
         <!-- Footer -->
@@ -1212,6 +1565,69 @@
       </button>
     </footer>
 
+    <!-- ═══ MODAL PIX ═══ -->
+    <div class="pix-modal-overlay" id="pix-modal">
+      <div class="pix-modal-box">
+        <div class="pix-header">
+          <h3><i class="fa fa-qrcode"></i> Pagar via Pix</h3>
+          <button class="pix-close-btn" id="pix-modal-close"><i class="fa fa-times"></i></button>
+        </div>
+        <div class="pix-body">
+          <div>
+            <p class="pix-total-line">Total a pagar</p>
+            <p class="pix-total-value" id="pix-total-display">R$ 0,00</p>
+          </div>
+          <div class="pix-qr-wrapper">
+            <div id="pix-qr-canvas"></div>
+          </div>
+          <div class="pix-key-box">
+            <div>
+              <span class="pix-key-label">Chave Pix (Telefone)</span>
+              <span class="pix-key-value">63992863557</span>
+            </div>
+            <button class="pix-copy-btn" id="pix-copy-btn" onclick="copyPixKey()">
+              <i class="fa fa-copy"></i> Copiar
+            </button>
+          </div>
+          <p class="pix-instructions">
+            Escaneie o QR Code ou copie a chave Pix.<br>
+            Após confirmar o pagamento, clique no botão abaixo<br>para enviar seu pedido pelo WhatsApp.
+          </p>
+        </div>
+        <div class="pix-footer">
+          <button class="pix-confirm-btn" id="pix-confirm-btn">
+            <i class="fab fa-whatsapp"></i> Já paguei — Enviar Pedido
+          </button>
+          <button class="pix-back-btn" id="pix-back-btn">
+            <i class="fa fa-arrow-left"></i> Voltar ao carrinho
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ MODAL HISTÓRICO ═══ -->
+    <div class="history-modal-overlay" id="history-modal">
+      <div class="history-modal-box">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+          <div class="modal-header-row">
+            <h2 class="modal-title">
+              <i class="fa fa-history" style="color:var(--red);"></i>
+              Meus Pedidos
+            </h2>
+            <button class="modal-close" id="history-modal-close"><i class="fa fa-times"></i></button>
+          </div>
+        </div>
+        <div class="history-modal-body" id="history-list"></div>
+        <div class="modal-footer">
+          <button class="history-clear-btn" id="history-clear-btn" onclick="clearHistory()">
+            <i class="fa fa-trash"></i> Limpar histórico
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

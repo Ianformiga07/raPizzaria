@@ -12,6 +12,11 @@ const EXTRAS_LIST = [
   { id: 'presunto',   label: '🥩 Presunto',    price: 2.00 },
 ];
 
+// ─── CHAVE PIX ────────────────────────────────────────────────────────────────
+const PIX_KEY      = '63992863557';
+const PIX_NAME     = 'Pizzaria RA';
+const PIX_CITY     = 'Ananas';
+
 // ─── VARIÁVEIS GLOBAIS ────────────────────────────────────────────────────────
 const menu                = document.getElementById('menu');
 const cartModal           = document.getElementById('cart-modal');
@@ -28,22 +33,40 @@ const addressSection      = document.getElementById('address-section');
 const changeArea          = document.getElementById('change-area');
 const changeValue         = document.getElementById('change-value');
 const changeInfo          = document.getElementById('change-info');
+const customerName        = document.getElementById('customer-name');
+const customerNameWarn    = document.getElementById('customer-name-warn');
+const customerPhone       = document.getElementById('customer-phone');
+const customerPhoneWarn   = document.getElementById('customer-phone-warn');
 
 // Extras modal
-const extrasModal         = document.getElementById('extras-modal');
-const extrasProductName   = document.getElementById('extras-product-name');
-const extrasChipsContainer= document.getElementById('extras-chips');
-const extrasObs           = document.getElementById('extras-obs');
-const extrasModalClose    = document.getElementById('extras-modal-close');
-const extrasCancelBtn     = document.getElementById('extras-cancel-btn');
-const extrasConfirmBtn    = document.getElementById('extras-confirm-btn');
+const extrasModal          = document.getElementById('extras-modal');
+const extrasProductName    = document.getElementById('extras-product-name');
+const extrasChipsContainer = document.getElementById('extras-chips');
+const extrasObs            = document.getElementById('extras-obs');
+const extrasModalClose     = document.getElementById('extras-modal-close');
+const extrasCancelBtn      = document.getElementById('extras-cancel-btn');
+const extrasConfirmBtn     = document.getElementById('extras-confirm-btn');
+const secondFlavorSection  = document.getElementById('second-flavor-section');
+const secondFlavorSelect   = document.getElementById('second-flavor-select');
 
-let cart        = [];
-let orderType   = 'delivery';
-let paymentType = 'pix';
+// Pix modal
+const pixModal        = document.getElementById('pix-modal');
+const pixModalClose   = document.getElementById('pix-modal-close');
+const pixTotalDisplay = document.getElementById('pix-total-display');
+const pixConfirmBtn   = document.getElementById('pix-confirm-btn');
+const pixBackBtn      = document.getElementById('pix-back-btn');
 
-// Estado temporário enquanto o modal de adicionais está aberto
-let pendingItem = null;
+// History modal
+const historyModal      = document.getElementById('history-modal');
+const historyModalClose = document.getElementById('history-modal-close');
+const historyList       = document.getElementById('history-list');
+
+let cart             = [];
+let orderType        = 'delivery';
+let paymentType      = 'pix';
+let pendingItem      = null;
+let pendingOrderData = null;
+let qrInstance       = null;
 
 // ─── CATEGORY NAV SCROLL ──────────────────────────────────────────────────────
 function scrollToSection(id) {
@@ -52,7 +75,6 @@ function scrollToSection(id) {
   const offset = 60;
   const top = el.getBoundingClientRect().top + window.scrollY - offset;
   window.scrollTo({ top, behavior: 'smooth' });
-  // Update active tab
   document.querySelectorAll('.cat-tab').forEach(tab => tab.classList.remove('active'));
   event.currentTarget.classList.add('active');
 }
@@ -72,7 +94,6 @@ function selectOrderType(type) {
   orderType = type;
   document.getElementById('btn-delivery').classList.toggle('selected-order', type === 'delivery');
   document.getElementById('btn-retirada').classList.toggle('selected-order', type === 'retirada');
-
   if (type === 'retirada') {
     addressSection.style.display = 'none';
     addressWarn.style.display = 'none';
@@ -86,7 +107,7 @@ function selectOrderType(type) {
 function selectPayment(type) {
   paymentType = type;
   ['pix','cartao','dinheiro'].forEach(p => {
-    document.getElementById(`btn-${p}`).classList.toggle('selected-pay', p === type);
+    document.getElementById('btn-' + p).classList.toggle('selected-pay', p === type);
   });
   changeArea.style.display = type === 'dinheiro' ? 'flex' : 'none';
   if (type !== 'dinheiro') {
@@ -96,12 +117,11 @@ function selectPayment(type) {
 }
 
 changeValue.addEventListener('input', () => {
-  const val   = parseFloat(changeValue.value);
-  const total = cartTotal.textContent; // just use raw sum
-  const sum   = cart.reduce((a, i) => a + (i.price + i.extrasTotal) * i.quantity, 0);
+  const val = parseFloat(changeValue.value);
+  const sum = cart.reduce((a, i) => a + (i.price + i.extrasTotal) * i.quantity, 0);
   if (val > 0 && val >= sum) {
     const troco = val - sum;
-    changeInfo.textContent = `💵 Troco a devolver: R$ ${troco.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    changeInfo.textContent = '💵 Troco a devolver: R$ ' + troco.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     changeInfo.style.display = 'block';
     changeInfo.style.color = '#16a34a';
   } else if (val > 0 && val < sum) {
@@ -114,23 +134,31 @@ changeValue.addEventListener('input', () => {
 });
 
 // ─── MODAL ADICIONAIS ─────────────────────────────────────────────────────────
-function openExtrasModal(name, price) {
-  pendingItem = { name, price };
+function openExtrasModal(name, price, isPizza) {
+  pendingItem = { name, price, isPizza: !!isPizza };
   extrasProductName.textContent = name;
   extrasObs.value = '';
 
-  // Renderizar chips
+  if (isPizza) {
+    secondFlavorSection.style.display = 'block';
+    Array.from(secondFlavorSelect.options).forEach(opt => {
+      opt.style.display = (opt.value === name) ? 'none' : '';
+    });
+    secondFlavorSelect.value = '';
+  } else {
+    secondFlavorSection.style.display = 'none';
+    secondFlavorSelect.value = '';
+  }
+
   extrasChipsContainer.innerHTML = '';
   EXTRAS_LIST.forEach(extra => {
     const chip = document.createElement('label');
     chip.className = 'extra-chip';
-    chip.innerHTML = `
-      <span class="extra-chip-check"><i class="fa fa-check" style="display:none;"></i></span>
-      <span>${extra.label}</span>
-      <span style="margin-left:auto;font-size:0.72rem;color:#9ca3af;">+R$2</span>
-    `;
+    chip.innerHTML =
+      '<span class="extra-chip-check"><i class="fa fa-check" style="display:none;"></i></span>' +
+      '<span>' + extra.label + '</span>' +
+      '<span style="margin-left:auto;font-size:0.72rem;color:#9ca3af;">+R$2</span>';
     chip.dataset.id = extra.id;
-
     chip.addEventListener('click', () => {
       chip.classList.toggle('selected');
       const checkIcon = chip.querySelector('.extra-chip-check i');
@@ -155,20 +183,15 @@ extrasModal.addEventListener('click', e => {
 
 extrasConfirmBtn.addEventListener('click', () => {
   if (!pendingItem) return;
-
   const selectedExtras = [];
   let extrasTotal = 0;
   extrasChipsContainer.querySelectorAll('.extra-chip.selected').forEach(chip => {
     const extra = EXTRAS_LIST.find(e => e.id === chip.dataset.id);
-    if (extra) {
-      selectedExtras.push(extra.label);
-      extrasTotal += extra.price;
-    }
+    if (extra) { selectedExtras.push(extra.label); extrasTotal += extra.price; }
   });
-
-  const obs = extrasObs.value.trim();
-
-  addToCart(pendingItem.name, pendingItem.price, selectedExtras, extrasTotal, obs);
+  const obs          = extrasObs.value.trim();
+  const secondFlavor = pendingItem.isPizza ? (secondFlavorSelect.value || '') : '';
+  addToCart(pendingItem.name, pendingItem.price, selectedExtras, extrasTotal, obs, secondFlavor);
   closeExtrasModal();
 });
 
@@ -176,21 +199,19 @@ extrasConfirmBtn.addEventListener('click', () => {
 menu.addEventListener('click', e => {
   const btn = e.target.closest('.add-td-cart-btn');
   if (!btn) return;
-
   const name      = btn.getAttribute('data-name');
   const price     = parseFloat(btn.getAttribute('data-price'));
   const hasExtras = btn.getAttribute('data-has-extras') === 'true';
-
+  const isPizza   = btn.getAttribute('data-is-pizza') === 'true';
   if (hasExtras) {
-    openExtrasModal(name, price);
+    openExtrasModal(name, price, isPizza);
   } else {
-    addToCart(name, price, [], 0, '');
+    addToCart(name, price, [], 0, '', '');
   }
 });
 
-function addToCart(name, price, extras, extrasTotal, obs) {
-  // Cada adição cria um novo item (para permitir mesma pizza com obs diferentes)
-  cart.push({ name, price, extras, extrasTotal, obs, quantity: 1 });
+function addToCart(name, price, extras, extrasTotal, obs, secondFlavor) {
+  cart.push({ name, price, extras, extrasTotal, obs, secondFlavor: secondFlavor || '', quantity: 1 });
   updateCartCounter();
   animateCartBtn();
 }
@@ -208,86 +229,127 @@ function updateCartCounter() {
 
 function updateCartModal() {
   cartItemsContainer.innerHTML = '';
-
   if (cart.length === 0) {
-    cartItemsContainer.innerHTML = `
-      <div class="empty-cart">
-        <i class="fa fa-shopping-cart"></i>
-        <p style="font-weight:800;color:#1a1a1a;margin-bottom:0.25rem;">Carrinho vazio</p>
-        <p style="font-size:0.8rem;">Adicione itens do menu para começar</p>
-      </div>`;
+    cartItemsContainer.innerHTML =
+      '<div class="empty-cart">' +
+      '<i class="fa fa-shopping-cart"></i>' +
+      '<p style="font-weight:800;color:#1a1a1a;margin-bottom:0.25rem;">Carrinho vazio</p>' +
+      '<p style="font-size:0.8rem;">Adicione itens do menu para começar</p>' +
+      '</div>';
     cartTotal.textContent = 'R$ 0,00';
     updateCartCounter();
     return;
   }
 
   let total = 0;
-
   cart.forEach((item, index) => {
     const itemUnitTotal = item.price + item.extrasTotal;
     const subtotal = itemUnitTotal * item.quantity;
     total += subtotal;
 
-    const extrasLine = item.extras && item.extras.length > 0
-      ? `<div class="cart-item-extras">+${item.extras.join(', ')}</div>`
-      : '';
-    const obsLine = item.obs
-      ? `<div class="cart-item-obs">💬 ${item.obs}</div>`
-      : '';
+    const extrasLine      = item.extras && item.extras.length > 0
+      ? '<div class="cart-item-extras">+' + item.extras.join(', ') + '</div>' : '';
+    const secondFlavorLine = item.secondFlavor
+      ? '<div class="cart-item-extras" style="color:var(--red);">🍕 Metade: ' + item.secondFlavor + '</div>' : '';
+    const obsLine          = item.obs
+      ? '<div class="cart-item-obs">💬 ' + item.obs + '</div>' : '';
 
     const el = document.createElement('div');
     el.className = 'cart-item-card';
-    el.innerHTML = `
-      <div class="cart-item-info">
-        <p class="cart-item-name">${item.name}</p>
-        <p class="cart-item-unit">R$ ${itemUnitTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} cada</p>
-        ${extrasLine}
-        ${obsLine}
-      </div>
-      <div class="cart-item-controls">
-        <button class="qty-btn" data-action="dec" data-index="${index}" title="Remover um">−</button>
-        <span class="qty-num">${item.quantity}</span>
-        <button class="qty-btn" data-action="inc" data-index="${index}" title="Adicionar um">+</button>
-      </div>
-      <div class="cart-item-price">
-        R$ ${subtotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-      </div>`;
+    el.innerHTML =
+      '<div class="cart-item-info">' +
+        '<p class="cart-item-name">' + item.name + '</p>' +
+        '<p class="cart-item-unit">R$ ' + itemUnitTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + ' cada</p>' +
+        secondFlavorLine + extrasLine + obsLine +
+      '</div>' +
+      '<div class="cart-item-controls">' +
+        '<button class="qty-btn" data-action="dec" data-index="' + index + '" title="Remover um">−</button>' +
+        '<span class="qty-num">' + item.quantity + '</span>' +
+        '<button class="qty-btn" data-action="inc" data-index="' + index + '" title="Adicionar um">+</button>' +
+      '</div>' +
+      '<div class="cart-item-price">R$ ' + subtotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + '</div>';
     cartItemsContainer.appendChild(el);
   });
 
   cartTotal.textContent = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   updateCartCounter();
-
   if (paymentType === 'dinheiro' && changeValue.value) {
     changeValue.dispatchEvent(new Event('input'));
   }
 }
 
-// Botões de quantidade
 cartItemsContainer.addEventListener('click', e => {
   const btn = e.target.closest('.qty-btn');
   if (!btn) return;
-
   const index  = parseInt(btn.getAttribute('data-index'));
   const action = btn.getAttribute('data-action');
   const item   = cart[index];
   if (!item) return;
-
-  if (action === 'inc') {
-    item.quantity += 1;
-  } else if (action === 'dec') {
-    item.quantity -= 1;
-    if (item.quantity === 0) cart.splice(index, 1);
-  }
+  if (action === 'inc') { item.quantity += 1; }
+  else if (action === 'dec') { item.quantity -= 1; if (item.quantity === 0) cart.splice(index, 1); }
   updateCartModal();
 });
 
+// ─── MONTAR DADOS DO PEDIDO ────────────────────────────────────────────────────
+function buildOrderData() {
+  const total = cart.reduce((a, i) => a + (i.price + i.extrasTotal) * i.quantity, 0);
+
+  const cartLines = cart.map(item => {
+    const unitTotal = item.price + item.extrasTotal;
+    const sub = unitTotal * item.quantity;
+    let line = '▪️ *' + item.name + '*\n   Qtd: ' + item.quantity + ' × R$ ' + unitTotal.toFixed(2) + ' = R$ ' + sub.toFixed(2);
+    if (item.secondFlavor) line += '\n   🍕 Metade: ' + item.secondFlavor;
+    if (item.extras && item.extras.length > 0) line += '\n   ➕ Adicionais: ' + item.extras.join(', ');
+    if (item.obs) line += '\n   💬 Obs: ' + item.obs;
+    return line;
+  }).join('\n\n');
+
+  const tipoLabel    = orderType === 'delivery' ? '🛵 Delivery' : '🏪 Retirada no local';
+  const enderecoLine = orderType === 'delivery'
+    ? '📍 *ENDEREÇO DE ENTREGA:*\n' + addressInput.value + '\n\n'
+    : '🏪 *RETIRADA NO LOCAL*\n\n';
+
+  const paymentLabels = { pix: '💠 Pix', cartao: '💳 Cartão', dinheiro: '💵 Dinheiro' };
+  const paymentLine   = '💳 *PAGAMENTO:* ' + paymentLabels[paymentType];
+
+  let trocoLine = '';
+  if (paymentType === 'dinheiro') {
+    const trocoVal = parseFloat(changeValue.value) - total;
+    trocoLine = '\n💰 *TROCO PARA:* R$ ' + parseFloat(changeValue.value).toFixed(2) + '\n💵 *TROCO A DEVOLVER:* R$ ' + trocoVal.toFixed(2);
+  }
+
+  const whatsappText =
+    '🍕 *NOVO PEDIDO - PIZZARIA RA* 🍕\n\n' +
+    '━━━━━━━━━━━━━━━━━━━━\n\n' +
+    '👤 *CLIENTE:* ' + customerName.value.trim() + '\n' +
+    '📱 *CELULAR:* ' + customerPhone.value.trim() + '\n\n' +
+    '━━━━━━━━━━━━━━━━━━━━\n\n' +
+    '📋 *ITENS DO PEDIDO:*\n\n' +
+    cartLines + '\n\n' +
+    '━━━━━━━━━━━━━━━━━━━━\n\n' +
+    '💰 *VALOR TOTAL:* R$ ' + total.toFixed(2) + '\n\n' +
+    '🚀 *TIPO:* ' + tipoLabel + '\n\n' +
+    enderecoLine +
+    paymentLine + trocoLine + '\n\n' +
+    '━━━━━━━━━━━━━━━━━━━━\n\n' +
+    '⏰ Pedido: ' + new Date().toLocaleString('pt-BR');
+
+  return {
+    total,
+    cartSnapshot: JSON.parse(JSON.stringify(cart)),
+    whatsappText,
+    customerName: customerName.value.trim(),
+    customerPhone: customerPhone.value.trim(),
+    orderType,
+    paymentType,
+    address: orderType === 'delivery' ? addressInput.value : '',
+    date: new Date().toISOString(),
+  };
+}
+
 // ─── FINALIZAR PEDIDO ─────────────────────────────────────────────────────────
 checkoutBtn.addEventListener('click', () => {
-  if (cart.length === 0) {
-    alert('Adicione itens ao carrinho antes de finalizar.');
-    return;
-  }
+  if (cart.length === 0) { alert('Adicione itens ao carrinho antes de finalizar.'); return; }
 
   if (orderType === 'delivery' && addressInput.value.trim() === '') {
     addressWarn.style.display = 'block';
@@ -299,85 +361,274 @@ checkoutBtn.addEventListener('click', () => {
   if (paymentType === 'dinheiro') {
     const total = cart.reduce((a, i) => a + (i.price + i.extrasTotal) * i.quantity, 0);
     const troco = parseFloat(changeValue.value);
-    if (!troco || troco < total) {
-      changeValue.classList.add('input-error');
-      changeValue.focus();
-      return;
-    }
+    if (!troco || troco < total) { changeValue.classList.add('input-error'); changeValue.focus(); return; }
   }
 
-  const total = cart.reduce((a, i) => a + (i.price + i.extrasTotal) * i.quantity, 0);
-
-  const cartLines = cart.map(item => {
-    const unitTotal = item.price + item.extrasTotal;
-    const sub = unitTotal * item.quantity;
-    let line = `▪️ *${item.name}*\n   Qtd: ${item.quantity} × R$ ${unitTotal.toFixed(2)} = R$ ${sub.toFixed(2)}`;
-    if (item.extras && item.extras.length > 0) {
-      line += `\n   ➕ Adicionais: ${item.extras.join(', ')}`;
-    }
-    if (item.obs) {
-      line += `\n   💬 Obs: ${item.obs}`;
-    }
-    return line;
-  }).join('\n\n');
-
-  const tipoLabel    = orderType === 'delivery' ? '🛵 Delivery' : '🏪 Retirada no local';
-  const enderecoLine = orderType === 'delivery'
-    ? `📍 *ENDEREÇO DE ENTREGA:*\n${addressInput.value}\n\n`
-    : `🏪 *RETIRADA NO LOCAL*\n\n`;
-
-  const paymentLabels = { pix: '💠 Pix', cartao: '💳 Cartão', dinheiro: '💵 Dinheiro' };
-  const paymentLine   = `💳 *PAGAMENTO:* ${paymentLabels[paymentType]}`;
-
-  let trocoLine = '';
-  if (paymentType === 'dinheiro') {
-    const trocoVal = parseFloat(changeValue.value) - total;
-    trocoLine = `\n💰 *TROCO PARA:* R$ ${parseFloat(changeValue.value).toFixed(2)}\n💵 *TROCO A DEVOLVER:* R$ ${trocoVal.toFixed(2)}`;
+  if (customerName.value.trim() === '') {
+    customerNameWarn.style.display = 'block';
+    customerName.classList.add('input-error');
+    customerName.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    customerName.focus();
+    return;
   }
 
-  const message = encodeURIComponent(
-    `🍕 *NOVO PEDIDO - PIZZARIA RA* 🍕\n\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n\n` +
-    `📋 *ITENS DO PEDIDO:*\n\n` +
-    `${cartLines}\n\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n\n` +
-    `💰 *VALOR TOTAL:* R$ ${total.toFixed(2)}\n\n` +
-    `🚀 *TIPO:* ${tipoLabel}\n\n` +
-    `${enderecoLine}` +
-    `${paymentLine}${trocoLine}\n\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n\n` +
-    `⏰ Pedido: ${new Date().toLocaleString('pt-BR')}`
-  );
+  if (customerPhone.value.trim() === '') {
+    customerPhoneWarn.style.display = 'block';
+    customerPhone.classList.add('input-error');
+    customerPhone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    customerPhone.focus();
+    return;
+  }
 
-  window.open(`https://wa.me/63992863557?text=${message}`, '_blank');
+  pendingOrderData = buildOrderData();
 
-  // Reset
+  if (paymentType === 'pix') {
+    cartModal.classList.remove('active');
+    openPixModal(pendingOrderData.total);
+    return;
+  }
+
+  sendOrderToWhatsApp(pendingOrderData);
+});
+
+// ─── PIX: GERAR PAYLOAD EMV ────────────────────────────────────────────────────
+function buildPixPayload(key, name, city, amount) {
+  function field(id, value) {
+    const len = value.length.toString().padStart(2, '0');
+    return id + len + value;
+  }
+  const merchantInfo =
+    field('00', 'BR.GOV.BCB.PIX') +
+    field('01', key);
+  const merchant =
+    field('00', '01') +
+    field('01', '12') +
+    field('26', merchantInfo);
+
+  const nameClean = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 25);
+  const cityClean = city.normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 15);
+  const amountStr = amount.toFixed(2);
+
+  let payload =
+    field('00', '01') +
+    merchant +
+    field('52', '0000') +
+    field('53', '986') +
+    field('54', amountStr) +
+    field('58', 'BR') +
+    field('59', nameClean) +
+    field('60', cityClean) +
+    field('62', field('05', '***'));
+
+  payload += '6304';
+  let crc = 0xFFFF;
+  for (let i = 0; i < payload.length; i++) {
+    crc ^= payload.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      crc = (crc & 0x8000) ? (crc << 1) ^ 0x1021 : crc << 1;
+    }
+  }
+  payload += (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+  return payload;
+}
+
+function openPixModal(total) {
+  pixTotalDisplay.textContent = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  const pixPayload = buildPixPayload(PIX_KEY, PIX_NAME, PIX_CITY, total);
+  const container  = document.getElementById('pix-qr-canvas');
+  container.innerHTML = '';
+
+  new QRCode(container, {
+    text:         pixPayload,
+    width:        180,
+    height:       180,
+    colorDark:    '#1a1a1a',
+    colorLight:   '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M,
+  });
+
+  const copyBtn = document.getElementById('pix-copy-btn');
+  copyBtn.innerHTML = '<i class="fa fa-copy"></i> Copiar';
+  copyBtn.classList.remove('copied');
+
+  pixModal.classList.add('active');
+}
+
+function copyPixKey() {
+  const btn = document.getElementById('pix-copy-btn');
+  const done = () => {
+    btn.innerHTML = '<i class="fa fa-check"></i> Copiado!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.innerHTML = '<i class="fa fa-copy"></i> Copiar';
+      btn.classList.remove('copied');
+    }, 2500);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(PIX_KEY).then(done).catch(() => fallbackCopy(done));
+  } else {
+    fallbackCopy(done);
+  }
+}
+
+function fallbackCopy(callback) {
+  const ta = document.createElement('textarea');
+  ta.value = PIX_KEY;
+  ta.style.position = 'fixed';
+  ta.style.opacity  = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+  if (callback) callback();
+}
+
+pixModalClose.addEventListener('click', () => { pixModal.classList.remove('active'); pendingOrderData = null; });
+pixModal.addEventListener('click', e => { if (e.target === pixModal) { pixModal.classList.remove('active'); pendingOrderData = null; } });
+pixBackBtn.addEventListener('click', () => { pixModal.classList.remove('active'); updateCartModal(); cartModal.classList.add('active'); });
+pixConfirmBtn.addEventListener('click', () => { if (!pendingOrderData) return; pixModal.classList.remove('active'); sendOrderToWhatsApp(pendingOrderData); });
+
+// ─── ENVIAR PEDIDO ─────────────────────────────────────────────────────────────
+function sendOrderToWhatsApp(orderData) {
+  saveOrderToHistory(orderData);
+  window.open('https://wa.me/63992863557?text=' + encodeURIComponent(orderData.whatsappText), '_blank');
   cart.length = 0;
   changeValue.value = '';
   changeInfo.style.display = 'none';
+  customerName.value = '';
+  customerPhone.value = '';
+  customerNameWarn.style.display = 'none';
+  customerPhoneWarn.style.display = 'none';
+  customerName.classList.remove('input-error');
+  customerPhone.classList.remove('input-error');
+  pendingOrderData = null;
   updateCartModal();
   cartModal.classList.remove('active');
-});
+}
 
-// Validação de endereço em tempo real
+// ─── HISTÓRICO (localStorage) ─────────────────────────────────────────────────
+const HISTORY_KEY = 'pizzaria_ra_orders';
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+  catch { return []; }
+}
+
+function saveOrderToHistory(orderData) {
+  try {
+    const history = loadHistory();
+    history.unshift({
+      id:            Date.now(),
+      date:          orderData.date,
+      customerName:  orderData.customerName,
+      customerPhone: orderData.customerPhone,
+      items:         orderData.cartSnapshot,
+      total:         orderData.total,
+      orderType:     orderData.orderType,
+      paymentType:   orderData.paymentType,
+      address:       orderData.address,
+    });
+    if (history.length > 30) history.splice(30);
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  } catch(e) { console.warn('Histórico não salvo:', e); }
+}
+
+function openHistoryModal() {
+  renderHistoryList();
+  historyModal.classList.add('active');
+}
+
+function renderHistoryList() {
+  const history = loadHistory();
+  historyList.innerHTML = '';
+
+  if (history.length === 0) {
+    historyList.innerHTML =
+      '<div class="history-empty">' +
+      '<i class="fa fa-receipt"></i>' +
+      '<p style="font-weight:800;color:#1a1a1a;">Nenhum pedido ainda</p>' +
+      '<p style="font-size:0.82rem;">Seus pedidos aparecerão aqui após a confirmação</p>' +
+      '</div>';
+    return;
+  }
+
+  const payLabels   = { pix: '💠 Pix', cartao: '💳 Cartão', dinheiro: '💵 Dinheiro' };
+  const orderLabels = { delivery: '🛵 Delivery', retirada: '🏪 Retirada' };
+
+  history.forEach(order => {
+    const dateObj = new Date(order.date);
+    const dateStr = dateObj.toLocaleString('pt-BR', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+
+    const itemsHTML = order.items.map(item => {
+      let txt = item.quantity + '× ' + item.name;
+      if (item.secondFlavor) txt += ' | Metade: ' + item.secondFlavor;
+      if (item.extras && item.extras.length > 0) txt += ' + ' + item.extras.join(', ');
+      if (item.obs) txt += ' — ' + item.obs;
+      return '<div class="history-item-line"><i class="fa fa-circle"></i><span>' + txt + '</span></div>';
+    }).join('');
+
+    const payClass = order.paymentType || 'pix';
+    const addressHTML = order.address
+      ? '<span style="color:var(--text-muted);font-weight:600;margin-left:0.5rem;"><i class="fa fa-map-marker-alt"></i> ' + order.address + '</span>'
+      : '';
+
+    const card = document.createElement('div');
+    card.className = 'history-card';
+    card.innerHTML =
+      '<div class="history-card-header">' +
+        '<div>' +
+          '<div style="font-size:0.8rem;font-weight:800;">' + order.customerName + '</div>' +
+          '<div class="history-card-date">' + dateStr + '</div>' +
+        '</div>' +
+        '<div class="history-card-total">' + order.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + '</div>' +
+      '</div>' +
+      '<div class="history-card-body">' +
+        '<div class="history-customer-line">' +
+          '<i class="fa fa-phone-alt" style="color:var(--text-muted);font-size:0.75rem;"></i>' +
+          order.customerPhone + addressHTML +
+        '</div>' +
+        itemsHTML +
+        '<div class="history-badge-row">' +
+          '<span class="history-badge ' + payClass + '">' + (payLabels[order.paymentType] || order.paymentType) + '</span>' +
+          '<span class="history-badge">' + (orderLabels[order.orderType] || order.orderType) + '</span>' +
+        '</div>' +
+      '</div>';
+    historyList.appendChild(card);
+  });
+}
+
+function clearHistory() {
+  if (!confirm('Tem certeza que deseja limpar todo o histórico de pedidos?')) return;
+  localStorage.removeItem(HISTORY_KEY);
+  renderHistoryList();
+}
+
+historyModalClose.addEventListener('click', () => historyModal.classList.remove('active'));
+historyModal.addEventListener('click', e => { if (e.target === historyModal) historyModal.classList.remove('active'); });
+
+// ─── VALIDAÇÕES EM TEMPO REAL ─────────────────────────────────────────────────
 addressInput.addEventListener('input', () => {
   if (addressInput.value.trim() !== '') {
-    addressWarn.style.display = 'none';
-    addressInput.classList.remove('input-error');
+    addressWarn.style.display = 'none'; addressInput.classList.remove('input-error');
   } else {
-    addressWarn.style.display = 'block';
-    addressInput.classList.add('input-error');
+    addressWarn.style.display = 'block'; addressInput.classList.add('input-error');
   }
+});
+customerName.addEventListener('input', () => {
+  if (customerName.value.trim() !== '') { customerNameWarn.style.display = 'none'; customerName.classList.remove('input-error'); }
+});
+customerPhone.addEventListener('input', () => {
+  if (customerPhone.value.trim() !== '') { customerPhoneWarn.style.display = 'none'; customerPhone.classList.remove('input-error'); }
 });
 
 // ─── HORÁRIO ──────────────────────────────────────────────────────────────────
 const spanItem = document.getElementById('date-span');
 const hora = new Date().getHours();
 const isOpen = hora >= 18 && hora < 23;
-if (isOpen) {
-  spanItem.classList.add('open');
-  spanItem.classList.remove('closed');
-} else {
-  spanItem.classList.remove('open');
-  spanItem.classList.add('closed');
-}
+if (isOpen) { spanItem.classList.add('open'); spanItem.classList.remove('closed'); }
+else         { spanItem.classList.remove('open'); spanItem.classList.add('closed'); }
